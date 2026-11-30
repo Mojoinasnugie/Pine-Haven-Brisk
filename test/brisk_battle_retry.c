@@ -1,6 +1,9 @@
 #include "global.h"
 #include "battle.h"
 #include "brisk_battle_retry.h"
+#include "brisk_options.h"
+#include "main.h"
+#include "task.h"
 #include "brisk_modes.h"
 #include "brisk_trainer_moves.h"
 #include "event_data.h"
@@ -92,4 +95,44 @@ TEST("Brisk Hard ordinary loadouts improve weak coverage within the early power 
     EXPECT(ai & AI_FLAG_TRY_TO_2HKO);
     EXPECT(ai & AI_FLAG_OMNISCIENT);
     VarSet(VAR_BRISK_DIFFICULTY, old);
+}
+
+u8 Test_OpenBriskBattleOptions(void);
+void Test_CloseBriskThemeOption(u8 taskId);
+
+TEST("Brisk Battle Retry option persists, disables retry capture and can be enabled again")
+{
+    bool32 oldEnabled = BriskBattleRetryEnabled();
+    u32 oldFlags = gBattleTypeFlags;
+    SetBriskBattleRetryEnabled(TRUE);
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER;
+    BriskCaptureBattleRetry();
+    EXPECT(BriskBattleRetryAvailable());
+    u8 task = Test_OpenBriskBattleOptions();
+    gMain.newKeys = 0;
+    gMain.newAndRepeatedKeys = DPAD_UP; // Wrap to the eighth row.
+    RunTasks();
+    gMain.newAndRepeatedKeys = 0;
+    gMain.newKeys = A_BUTTON;
+    RunTasks();
+    EXPECT(!BriskBattleRetryEnabled());
+    EXPECT(FlagGet(FLAG_BRISK_BATTLE_RETRY_DISABLED));
+    BriskCaptureBattleRetry();
+    EXPECT(!BriskBattleRetryAvailable());
+    gMain.newKeys = 0;
+    Test_CloseBriskThemeOption(task);
+    task = Test_OpenBriskBattleOptions();
+    EXPECT(!BriskBattleRetryEnabled());
+    gMain.newAndRepeatedKeys = DPAD_DOWN;
+    for (u32 i = 0; i < 7; i++) RunTasks();
+    gMain.newAndRepeatedKeys = 0;
+    gMain.newKeys = A_BUTTON;
+    RunTasks();
+    EXPECT(BriskBattleRetryEnabled());
+    BriskCaptureBattleRetry();
+    EXPECT(BriskBattleRetryAvailable());
+    gMain.newKeys = 0;
+    Test_CloseBriskThemeOption(task);
+    SetBriskBattleRetryEnabled(oldEnabled);
+    gBattleTypeFlags = oldFlags;
 }

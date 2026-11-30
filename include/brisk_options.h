@@ -21,6 +21,8 @@ u32 GetBriskWildShinyDenominator(u32 mapSection);
 bool32 BriskIslandShiniesEnabled(void);
 bool32 BriskDisplayTypes(void);
 bool32 BriskBattleBagAllowed(void);
+bool32 BriskBattleRetryEnabled(void);
+void SetBriskBattleRetryEnabled(bool32 enabled);
 bool32 BriskOverworldEncountersEnabled(void);
 bool32 BriskGimmickGenEnabled(void);
 bool32 BriskMegaModeEnabled(void);

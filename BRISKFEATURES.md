@@ -329,3 +329,4 @@ The earlier missing-Pokémon checklist has been superseded by the maintained leg
 
 Brisk Emerald is built on the work of the pokeemerald-expansion community and many independent artists. Individual asset sources and applicable licenses are retained in the linked credits and import documentation.
 
+- **Battle Retry toggle (Options page 5):** ON retains the defeat retry prompt (default); OFF skips it and follows the normal whiteout/respawn flow. Scroll down past Mega Mode to find it. Independent of unlimited trainer rematches.

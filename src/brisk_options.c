@@ -90,6 +90,19 @@ void SetBriskAutoBattleMode(enum BriskAutoBattleMode mode)
            (VarGet(VAR_BRISK_OW_ENCOUNTERS_DISABLED) & 1) | (mode << 1));
 }
 
+bool32 BriskBattleRetryEnabled(void)
+{
+    return gSaveBlock1Ptr != NULL && !FlagGet(FLAG_BRISK_BATTLE_RETRY_DISABLED);
+}
+
+void SetBriskBattleRetryEnabled(bool32 enabled)
+{
+    if (enabled)
+        FlagClear(FLAG_BRISK_BATTLE_RETRY_DISABLED);
+    else
+        FlagSet(FLAG_BRISK_BATTLE_RETRY_DISABLED);
+}
+
 bool32 BriskBattleBagAllowed(void)
 {
     if (BriskBossRushIsActive())

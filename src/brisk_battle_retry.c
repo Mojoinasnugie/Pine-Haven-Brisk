@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "brisk_battle_retry.h"
+#include "brisk_options.h"
 #include "dynamax_adventure.h"
 #include "event_data.h"
 #include "item.h"
@@ -18,7 +19,7 @@ void BriskCaptureBattleRetry(void)
     // Network, facility, rental, partner and tutorial battles have their own
     // party/record lifecycle. Ordinary singles, doubles and two-trainer fights
     // can restart using their original generated parties.
-    sRetryValid = !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED
+    sRetryValid = BriskBattleRetryEnabled() && !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED
         | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_TRAINER_HILL
         | BATTLE_TYPE_SECRET_BASE | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_FIRST_BATTLE
         | BATTLE_TYPE_CATCH_TUTORIAL | BATTLE_TYPE_POKEDUDE | BATTLE_TYPE_SAFARI

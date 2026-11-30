@@ -114,7 +114,7 @@ static void StoreAllCurrentSettings(u8 taskId);
 static void Task_OptionMenuProcessInput_Pg3(u8 taskId);
 static void DrawOptionsPg3(u8 taskId);
 static void DrawOptionsPg4(u8 taskId);
-static void DrawBattleOptions(void);
+static void DrawBattleOptions(u8 taskId);
 static void Task_BattleOptions(u8 taskId);
 static void Task_OptionMenuProcessInput_Pg4(u8 taskId);
 static void Task_OptionMenuProcessInput_Help(u8 taskId);
@@ -219,6 +219,7 @@ static const struct {
     {COMPOUND_STRING("OVERWORLD ENCOUNTERS"), COMPOUND_STRING("Options 7: OW ENCOUNTERS.\nOFF removes roaming spawns;\nrandom grass and water fights\nremain. Story encounters stay.")},
     {COMPOUND_STRING("AUTO BATTLE"), COMPOUND_STRING("Options 7: OFF/SEND/PASSIVE.\nSEND: press R+B to toggle.\nPASSIVE: fights while idle.\nNo shinies; obeys EXP caps.")},
     {COMPOUND_STRING("BATTLE FORMAT"), COMPOUND_STRING("Options 5: REGULAR keeps teams.\nSINGLES uses one active per side.\nDOUBLES uses two when available.\nWild doubles add a second wild mon.")},
+    {COMPOUND_STRING("BATTLE RETRY"), COMPOUND_STRING("Options 5: BATTLE RETRY.\nOFF skips the retry prompt.\nNormal whiteout rules apply.\nON keeps the retry choice.")},
     {COMPOUND_STRING("BATTLE BAG"), COMPOUND_STRING("Options 5: BATTLE BAG ON/OFF.\nOFF blocks items and ball throws.\nDifficulty rules still apply.\nAdventures always block the Bag.")},
     {COMPOUND_STRING("DISPLAY TYPES"), COMPOUND_STRING("Options 5: DISPLAY TYPES ON/OFF.\nShows known types in battles.\nAdventure battles always hide\nthe floating type icons.")},
     {COMPOUND_STRING("FOLLOWERS"), COMPOUND_STRING("Options 5: FOLLOWERS ON/OFF.\nYour lead returns when switched on.\nStory companions stay available.\nMap restrictions still apply.")},
@@ -429,7 +430,7 @@ static void Task_ChangePage(u8 taskId)
         break;
     case 4:
         gTasks[taskId].tMenuSelection = 0;
-        DrawBattleOptions();
+        DrawBattleOptions(taskId);
         HighlightOptionMenuItem(0);
         gTasks[taskId].func = Task_BattleOptions;
         break;
@@ -544,7 +545,7 @@ void CB2_InitOptionMenu(void)
         case 4:
             taskId = CreateTask(Task_BattleOptions, 0);
             ReadAllCurrentSettings(taskId);
-            DrawBattleOptions();
+            DrawBattleOptions(taskId);
             HighlightOptionMenuItem(0);
             break;
         case 5:
@@ -1609,29 +1610,46 @@ void Test_CloseBriskThemeOption(u8 taskId)
 
 // New settings use persistent variables, like difficulty/theme, since the task's
 // sixteen data slots are already occupied by the original option pages.
-static void DrawBattleOptions(void)
+// Seven rows fit the window; scroll down one row to reveal Battle Retry.
+#define BRISK_BATTLE_OPTION_COUNT 8
+#define BRISK_BATTLE_VISIBLE_ROWS 7
+
+static void DrawBattleOptions(u8 taskId)
 {
     static const u8 *const choices[] = {
         COMPOUND_STRING("{COLOR GREEN}{SHADOW LIGHT_GREEN}Regular"),
         COMPOUND_STRING("{COLOR GREEN}{SHADOW LIGHT_GREEN}Singles"),
         COMPOUND_STRING("{COLOR GREEN}{SHADOW LIGHT_GREEN}Doubles"),
     };
+    static const u8 *const labels[] = {
+        COMPOUND_STRING("FORMAT"), COMPOUND_STRING("FOLLOWERS"),
+        COMPOUND_STRING("ISLAND SHINY"), COMPOUND_STRING("DISPLAY TYPES"),
+        COMPOUND_STRING("BATTLE BAG"), COMPOUND_STRING("TALK ONLY"),
+        COMPOUND_STRING("MEGA MODE"), COMPOUND_STRING("BATTLE RETRY"),
+    };
+    u32 selected = gTasks[taskId].tMenuSelection;
+    u32 offset = selected >= BRISK_BATTLE_VISIBLE_ROWS ? 1 : 0;
     FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, COMPOUND_STRING("FORMAT"), 8, 1, TEXT_SKIP_DRAW, NULL);
-    for (u32 i = 0; i < ARRAY_COUNT(choices); i++)
-        DrawOptionMenuChoice(choices[i], 65 + i * 45, 0, GetBriskBattleFormat() == i);
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, COMPOUND_STRING("FOLLOWERS"), 8, 17, TEXT_SKIP_DRAW, NULL);
-    DrawToggle(!BriskPokemonFollowersEnabled(), 16);
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, COMPOUND_STRING("ISLAND SHINY"), 8, 33, TEXT_SKIP_DRAW, NULL);
-    DrawToggle(!BriskIslandShiniesEnabled(), 32);
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, COMPOUND_STRING("DISPLAY TYPES"), 8, 49, TEXT_SKIP_DRAW, NULL);
-    DrawToggle(!BriskDisplayTypes(), 48);
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, COMPOUND_STRING("BATTLE BAG"), 8, 65, TEXT_SKIP_DRAW, NULL);
-    DrawToggle(VarGet(VAR_BRISK_BATTLE_BAG_DISABLED) != 0, 64);
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, COMPOUND_STRING("TALK ONLY"), 8, 81, TEXT_SKIP_DRAW, NULL);
-    DrawToggle(!FlagGet(OW_FLAG_NO_TRAINER_SEE), 80);
-    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, COMPOUND_STRING("MEGA MODE"), 8, 97, TEXT_SKIP_DRAW, NULL);
-    DrawToggle(!BriskMegaModeEnabled(), 96);
+    for (u32 row = offset; row < offset + BRISK_BATTLE_VISIBLE_ROWS; row++)
+    {
+        u32 y = (row - offset) * 16;
+        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, labels[row], 8, y + 1, TEXT_SKIP_DRAW, NULL);
+        switch (row)
+        {
+        case 0:
+            for (u32 i = 0; i < ARRAY_COUNT(choices); i++)
+                DrawOptionMenuChoice(choices[i], 65 + i * 45, y, GetBriskBattleFormat() == i);
+            break;
+        case 1: DrawToggle(!BriskPokemonFollowersEnabled(), y); break;
+        case 2: DrawToggle(!BriskIslandShiniesEnabled(), y); break;
+        case 3: DrawToggle(!BriskDisplayTypes(), y); break;
+        case 4: DrawToggle(VarGet(VAR_BRISK_BATTLE_BAG_DISABLED) != 0, y); break;
+        case 5: DrawToggle(!FlagGet(OW_FLAG_NO_TRAINER_SEE), y); break;
+        case 6: DrawToggle(!BriskMegaModeEnabled(), y); break;
+        case 7: DrawToggle(!BriskBattleRetryEnabled(), y); break;
+        }
+    }
+    HighlightOptionMenuItem(selected - offset);
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
 }
 
@@ -1649,8 +1667,8 @@ static void Task_BattleOptions(u8 taskId)
         gTasks[taskId].func = Task_OptionMenuSave;
     else if (JOY_REPEAT(DPAD_UP | DPAD_DOWN))
     {
-        gTasks[taskId].tMenuSelection = (row + (JOY_REPEAT(DPAD_DOWN) ? 1 : 6)) % 7;
-        HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
+        gTasks[taskId].tMenuSelection = (row + (JOY_REPEAT(DPAD_DOWN) ? 1 : BRISK_BATTLE_OPTION_COUNT - 1)) % BRISK_BATTLE_OPTION_COUNT;
+        DrawBattleOptions(taskId);
     }
     else if (JOY_REPEAT(DPAD_LEFT | DPAD_RIGHT) || JOY_NEW(A_BUTTON))
     {
@@ -1668,7 +1686,9 @@ static void Task_BattleOptions(u8 taskId)
             FlagToggle(OW_FLAG_NO_TRAINER_SEE);
         else if (row == 6)
             SetBriskMegaMode(!BriskMegaModeEnabled());
-        DrawBattleOptions();
+        else if (row == 7)
+            SetBriskBattleRetryEnabled(!BriskBattleRetryEnabled());
+        DrawBattleOptions(taskId);
     }
 }
 
