@@ -12,7 +12,6 @@
 #define NUM_METATILES_TOTAL 1024
 #define NUM_TILES_TOTAL 1024
 #define NUM_PALS_TOTAL 13
-#define MAX_MAP_DATA_SIZE 10240
 
 #define NUM_TILES_PER_METATILE 12
 
@@ -23,6 +22,9 @@
 #define MAP_OFFSET 7
 #define MAP_OFFSET_W (MAP_OFFSET * 2 + 1)
 #define MAP_OFFSET_H (MAP_OFFSET * 2)
+
+// The expanded Littleroot Town needs space for its connection border.
+#define MAX_MAP_DATA_SIZE ((100 + MAP_OFFSET_W) * (100 + MAP_OFFSET_H))
 
 #include "main.h"
 

@@ -627,6 +627,9 @@ static void LoadSavedMapView(void)
     width = gBackupMapLayout.width;
     x = gSaveBlock1Ptr->pos.x;
     y = gSaveBlock1Ptr->pos.y;
+    // Older Littleroot saves may include the former east border or south connection.
+    bool32 inOriginalLittleroot = gMapHeader.mapLayoutId == LAYOUT_LITTLEROOT_TOWN
+        && x >= 0 && x < 32 && y >= 0 && y < 20;
     for (i = y; i < y + MAP_OFFSET_H; i++)
     {
         if (i == y && i != 0)
@@ -638,7 +641,9 @@ static void LoadSavedMapView(void)
 
         for (j = x; j < x + MAP_OFFSET_W; j++)
         {
-            if (!SkipCopyingMetatileFromSavedMap(&sBackupMapData[j + width * i], width, yMode))
+            bool32 expandedLittleroot = inOriginalLittleroot && j >= MAP_OFFSET && i >= MAP_OFFSET
+                && (j >= 32 + MAP_OFFSET || i >= 20 + MAP_OFFSET);
+            if (!expandedLittleroot && !SkipCopyingMetatileFromSavedMap(&sBackupMapData[j + width * i], width, yMode))
                 sBackupMapData[j + width * i] = *mapView;
             mapView++;
         }
